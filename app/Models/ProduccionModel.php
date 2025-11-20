@@ -496,6 +496,16 @@ class ProduccionModel extends Mysql
             $queryStock = "SELECT existencia FROM producto WHERE idproducto = ?";
             $stmtStock = $db->prepare($queryStock);
             
+         
+            $queryMovimientoT = "SELECT idtipomovimiento FROM tipo_movimiento WHERE nombre = 'Producción' LIMIT 1";
+            $stmtMovimientoT = $db->prepare($queryMovimientoT);
+            $stmtMovimientoT->execute();
+            $idTipoMovimiento = $stmtMovimientoT->fetchColumn();
+            
+            if (!$idTipoMovimiento) {
+                throw new Exception("No se encontró el tipo de movimiento 'Producción'");
+            }
+            
             // Primer movimiento: SALIDA del producto a producir
             $stmtStock->execute([$idproductoProducir]);
             $stockAnteriorProducir = floatval($stmtStock->fetchColumn());
@@ -506,13 +516,14 @@ class ProduccionModel extends Mysql
                 (numero_movimiento, idproducto, idtipomovimiento, idproduccion, 
                 cantidad_entrada, cantidad_salida, stock_anterior, stock_resultante, 
                 observaciones, total, estatus) 
-                VALUES (?, ?, 5, ?, NULL, ?, ?, ?, ?, ?, 'activo')";
+                VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 'activo')";
             
             $stmtMovimiento = $db->prepare($queryMovimientoSalida);
             $observacion1 = "Consumo de material para producción - Lote: {$registro['idlote']}, Registro: {$idregistro}";
             $stmtMovimiento->execute([
                 $numeroMovimiento1,
                 $idproductoProducir,
+                $idTipoMovimiento,
                 $idregistro,
                 $cantidadProducir,
                 $stockAnteriorProducir,
@@ -521,7 +532,7 @@ class ProduccionModel extends Mysql
                 $stockResultanteProducir
             ]);
             
-            // Segundo movimiento: ENTRADA del producto terminado
+      
             $stmtStock->execute([$idproductoTerminado]);
             $stockAnteriorTerminado = floatval($stmtStock->fetchColumn());
             $stockResultanteTerminado = $stockAnteriorTerminado;
@@ -531,13 +542,14 @@ class ProduccionModel extends Mysql
                 (numero_movimiento, idproducto, idtipomovimiento, idproduccion, 
                 cantidad_entrada, cantidad_salida, stock_anterior, stock_resultante, 
                 observaciones, total, estatus) 
-                VALUES (?, ?, 5, ?, ?, NULL, ?, ?, ?, ?, 'activo')";
+                VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 'activo')";
             
             $stmtMovimiento2 = $db->prepare($queryMovimientoEntrada);
             $observacion2 = "Entrada de producto terminado - Lote: {$registro['idlote']}, Registro: {$idregistro}";
             $stmtMovimiento2->execute([
                 $numeroMovimiento2,
                 $idproductoTerminado,
+                $idTipoMovimiento,
                 $idregistro,
                 $cantidadProducida,
                 $stockAnteriorTerminado,

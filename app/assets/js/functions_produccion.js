@@ -1599,7 +1599,6 @@ async function agregarRegistroProduccionLote() {
       
       const stockDisponible = parseFloat(productoInicial.existencia || 0);
       
-      // Calcular cuánto se ha consumido ya en registros previos de este lote (aún no guardados)
       const consumoAcumulado = registrosProduccionLote
         .filter(r => r.idproducto_producir == idproductoInicial)
         .reduce((sum, r) => sum + parseFloat(r.cantidad_producir), 0);
