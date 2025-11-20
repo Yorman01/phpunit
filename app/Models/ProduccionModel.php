@@ -1174,6 +1174,24 @@ class ProduccionModel extends Mysql
                 }
             }
 
+            // VALIDAR STOCK ANTES DE PROCEDER
+            $queryStockValidacion = "SELECT existencia, nombre, descripcion FROM producto WHERE idproducto = ?";
+            $stmtStock = $db->prepare($queryStockValidacion);
+            $stmtStock->execute([$this->getIdProductoProducir()]);
+            $productoProducir = $stmtStock->fetch(PDO::FETCH_ASSOC);
+            
+            if (!$productoProducir) {
+                throw new Exception("El producto a producir no existe");
+            }
+            
+            $stockDisponible = floatval($productoProducir['existencia']);
+            $cantidadRequerida = $this->getCantidadProducir();
+            
+            if ($stockDisponible < $cantidadRequerida) {
+                $nombreProducto = $productoProducir['descripcion'] ?? $productoProducir['nombre'] ?? 'Producto';
+                throw new Exception("Stock insuficiente para '{$nombreProducto}'. Disponible: {$stockDisponible} kg, Requerido: {$cantidadRequerida} kg. No se puede crear el registro de producción.");
+            }
+            
             // Calcular salarios usando getters
             $salario_base_dia = floatval($config['salario_base'] ?? 30.00);
             $this->setSalarioBaseDia($salario_base_dia);
